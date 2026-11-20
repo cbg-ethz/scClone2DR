@@ -85,7 +85,7 @@ class FM(BaseDataset, ModelEvaluator):
             for d in range(D):
                 ratios_pi[d,:,:] = torch.reshape(sub_ratios_pi[d,:], (N,Kmax))
 
-        fold_change_pred = torch.log(torch.sum( torch.reshape(ratios_pi, (D, N, Kmax)) * proportions[-N,:].unsqueeze(0), dim=2))
+        fold_change_pred = torch.log(torch.sum( torch.reshape(ratios_pi, (D, N, Kmax)) * proportions[-N:,:].unsqueeze(0), dim=2))
         
         ratios_pi = ratios_pi.permute(0,2,1)
         pi = deepcopy(ratios_pi)
@@ -96,7 +96,7 @@ class FM(BaseDataset, ModelEvaluator):
 
 
         self.r = self.compute_all(data, {'pi':pi, 'proportions':proportions}, true_params, fold_change=False)
-        self.r.fold_change_pred = fold_change_pred
+        self.r.fold_change_pred = fold_change_pred.T
         
         # r.kl_survival_probas, r.survival_probas, r.true_survival_probas = self.kl_survival_probas(true_params, {'pi':pi})
         # self.overall_survival_error(true_params, {'pi':pi, 'proportions':proportions})

@@ -33,6 +33,7 @@ import pyro.distributions as dist
 import torch
 from scipy import stats as scipy_stats
 from torch.distributions import LowRankMultivariateNormal, MultivariateNormal
+from pyro.distributions.transforms import LowerCholeskyAffine
 
 from ..types import NuMode, ThetaMode
 
@@ -236,15 +237,22 @@ class BaseModelEvaluator:
         # guide_type = GuideType(params[_GUIDE_TYPE_KEY])
 
         if guide_type is GuideType.FULL_MVN:
-            return MultivariateNormal(
+            transform = LowerCholeskyAffine(
                 loc=torch.as_tensor(params["AutoMultivariateNormal.loc"]),
                 scale_tril=torch.as_tensor(params["AutoMultivariateNormal.scale_tril"]),
             )
+            return MultivariateNormal(
+                loc=transform.loc,
+                scale_tril=transform.scale_tril,
+            )
         if guide_type is GuideType.LOWRANK_MVN:
+            loc = torch.as_tensor(params["AutoLowRankMultivariateNormal.loc"])
+            cov_factor = torch.as_tensor(params["AutoLowRankMultivariateNormal.cov_factor"])
+            scale = torch.as_tensor(params["AutoLowRankMultivariateNormal.scale"])
             return LowRankMultivariateNormal(
-                loc=torch.as_tensor(params["AutoLowRankMultivariateNormal.loc"]),
-                cov_factor=torch.as_tensor(params["AutoLowRankMultivariateNormal.cov_factor"]),
-                cov_diag=torch.as_tensor(params["AutoLowRankMultivariateNormal.scale"]),
+                loc=loc,
+                cov_factor=cov_factor * scale[:, None],
+                cov_diag=scale**2
             )
         if guide_type is GuideType.DIAGONAL:
             scale = torch.as_tensor(params["AutoDiagonalNormal.scale"])

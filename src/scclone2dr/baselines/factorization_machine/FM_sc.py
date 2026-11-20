@@ -118,7 +118,7 @@ class FM_sc(BaseDataset, ModelEvaluator):
                 sub_scores_true_props = sub_ratios_pi * vec_true_proportions
                 hat_scores_true_props[d,:] = input.scatter_reduce(0, indexes_subclones, sub_scores_true_props[d,:], reduce="sum")
 
-        fold_change_pred = torch.log(torch.sum( torch.reshape(ratios_pi, (D, N, Kmax)) * proportions[-N,:].unsqueeze(0), dim=2))
+        fold_change_pred = torch.log(torch.sum( torch.reshape(ratios_pi, (D, N, Kmax)) * proportions[-N:,:].unsqueeze(0), dim=2))
         
         ratios_pi = ratios_pi.permute(0,2,1)
         pi = deepcopy(ratios_pi)
@@ -129,7 +129,7 @@ class FM_sc(BaseDataset, ModelEvaluator):
                 pi[d,:,i] *= torch.sum(true_params['pi'][d,:,i]) / torch.sum(pi[d,:,i])
 
         self.r = self.compute_all(data, {'pi':pi, 'proportions':proportions}, true_params=true_params, fold_change=False)
-        self.r.fold_change_pred = fold_change_pred
+        self.r.fold_change_pred = fold_change_pred.T
 
 
     def train(self, data_train, nb_epochs=1000, lr=0.1, verbose=False):

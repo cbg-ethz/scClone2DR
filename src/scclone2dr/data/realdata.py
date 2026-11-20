@@ -287,6 +287,14 @@ class RealData(BaseDataset):
         
         sample_names_train = self.sample_names[idxs_train]
         sample_names_test = self.sample_names[idxs_test]
+
+
+        sample_names_train = self.sample_names[idxs_train]
+        sample_names_test  = self.sample_names[idxs_test]
+
+        # order used by the "train" dict for the full-cohort arrays: [train, test]
+        order_all   = np.concatenate([idxs_train, idxs_test])
+        self.dfinfo   = self.dfinfo.iloc[order_all]       # aligned with n_c, n_rna, ini_proportions, masks['RNA'], X_nu_control  
         
         return data_train, data_test, sample_names_train, sample_names_test
 

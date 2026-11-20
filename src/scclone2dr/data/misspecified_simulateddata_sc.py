@@ -69,32 +69,28 @@ def _make_biclone_topology() -> tuple[list[str], dict[str, str]]:
 # ---------------------------------------------------------------------------
 
 def _hill_response(
-    x: torch.Tensor, beta: torch.Tensor, ec50: float = 1.5, hill_n: float = 2.0
+    x: torch.Tensor, beta: torch.Tensor, scale: float = 3.0, hill_n: float = 2.0
 ) -> torch.Tensor:
-    """Sigmoidal Hill survival: π = 1 / (1 + (activity / EC50)^n).
-
-    ``activity`` is the linear predictor x @ beta (same inputs the model
-    uses), but the *true* mapping to survival is non-linear.
-    """
+    """Sigmoidal Hill variant: π = σ(sign(activity) * (|activity| / scale)^n)."""
     activity = (x @ beta.T).clamp(min=-10, max=10)
-    return 1.0 / (1.0 + (activity.abs() / ec50) ** hill_n)
+    transformed = torch.sign(activity) * (activity.abs() / scale) ** hill_n
+    return torch.sigmoid(transformed)
 
 
 def _saturating_response(
-    x: torch.Tensor, beta: torch.Tensor, rate: float = 2.0, minval: float = -1.0
+    x: torch.Tensor, beta: torch.Tensor, rate: float = 2.0
 ) -> torch.Tensor:
-    """Saturating exponential: π = exp(−rate · |activity|)."""
-    activity = (x @ beta.T).clamp(min=minval, max=10)
-    return torch.exp(-rate * (activity-minval))
+    """Saturating sigmoid variant: π = σ(activity)^rate (approaching 1 at large values)."""
+    activity = (x @ beta.T).clamp(min=-10, max=10)
+    return torch.sigmoid(activity) ** rate
 
 
 def _threshold_response(
     x: torch.Tensor, beta: torch.Tensor, threshold: float = 0.3, steepness: float = 5.0
 ) -> torch.Tensor:
-    """Soft step-function: π = σ(−steepness · (|activity| − threshold))."""
+    """Soft step function: π = σ(steepness · (activity - threshold))."""
     activity = (x @ beta.T).clamp(min=-10, max=10)
-    return torch.sigmoid(-steepness * (activity - threshold))
-
+    return torch.sigmoid(steepness * (activity - threshold))
 
 _RESPONSE_FN = {
     ResponseMisspec.HILL:       _hill_response,
@@ -174,7 +170,7 @@ class MisspecifiedSimulatedData(BaseDataset):
         response_misspec: ResponseMisspec = ResponseMisspec.HILL,
         noise_misspec: NoiseMisspec = NoiseMisspec.NONE,
         *,
-        hill_ec50: float = 0.5,
+        hill_scale: float = 0.5,
         hill_n: float = 2.0,
         saturating_rate: float = 2.0,
         threshold_val: float = 0.3,
@@ -182,6 +178,8 @@ class MisspecifiedSimulatedData(BaseDataset):
         zi_prob: float = 0.15,
         t_df: float = 3.0,
         swap_frac: float = 0.,
+        n_cells_min: int = 20,
+        n_cells_max: int = 100,
     ) -> None:
         super().__init__()
 
@@ -190,10 +188,12 @@ class MisspecifiedSimulatedData(BaseDataset):
         self.noise_misspec    = noise_misspec
 
         # response-function params
-        self.hill_ec50       = hill_ec50
+        self.hill_scale      = hill_scale
         self.hill_n          = hill_n
         self.saturating_rate = saturating_rate
         self.threshold_val   = threshold_val
+        self.n_cells_min     = n_cells_min
+        self.n_cells_max     = max(n_cells_min+1, n_cells_max)
 
         # noise params
         self.noise_dispersion = noise_dispersion
@@ -236,6 +236,7 @@ class MisspecifiedSimulatedData(BaseDataset):
                 "single_cell_features": False,
                 "dispersion_fd": setting["disp"],
                 "etheta_fd":     setting["etheta"],
+
             }
             var_preassay = 0.03
         else:
@@ -333,7 +334,7 @@ class MisspecifiedSimulatedData(BaseDataset):
             # build kwargs specific to the chosen function
             fn_kwargs: dict = {}
             if self.response_misspec == ResponseMisspec.HILL:
-                fn_kwargs = {"ec50": self.hill_ec50, "hill_n": self.hill_n}
+                fn_kwargs = {"scale": self.hill_scale, "hill_n": self.hill_n}
             elif self.response_misspec == ResponseMisspec.SATURATING:
                 fn_kwargs = {"rate": self.saturating_rate}
             elif self.response_misspec == ResponseMisspec.THRESHOLD:
@@ -448,7 +449,7 @@ class MisspecifiedSimulatedData(BaseDataset):
                 ]
             )
         
-            total_cells = np.random.randint(20, 100)
+            total_cells = np.random.randint(self.n_cells_min, self.n_cells_max)
             props = params['proportions'][sample, :]
             cloneID2nb_cells = np.random.multinomial(total_cells, props)
         
@@ -474,7 +475,7 @@ class MisspecifiedSimulatedData(BaseDataset):
                         + [
                             clonetype_sample_sc,
                             clone_cat_sc,
-                            cloneID_sc,
+                            cloneID,
                             clonetype_sample_sc,
                             clone_cat_sc,
                             clone_cat_sc,

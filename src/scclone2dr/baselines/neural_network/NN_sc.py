@@ -86,7 +86,7 @@ class NN_sc(BaseDataset, ModelEvaluator):
         with torch.no_grad():
             self.model.eval()
             ratio_pis = self.model(data['X'], data['masks']['SingleCell'])
-            fold_change_pred = torch.log(torch.sum( torch.reshape(ratio_pis, (D, Ndrug, Kmax)) * proportions[-Ndrug,:].unsqueeze(0), dim=2))
+            fold_change_pred = torch.log(torch.sum( torch.reshape(ratio_pis, (D, Ndrug, Kmax)) * proportions[-Ndrug:,:].unsqueeze(0), dim=2))
 
         pi = deepcopy(ratio_pis)
         pi = torch.reshape(pi, (D,Ndrug,Kmax)).permute(0,2,1)
@@ -97,7 +97,7 @@ class NN_sc(BaseDataset, ModelEvaluator):
 
 
         self.r = self.compute_all(data, {'pi':pi, 'proportions':proportions}, true_params, fold_change=False)
-        self.r.fold_change_pred = fold_change_pred
+        self.r.fold_change_pred = fold_change_pred.T
 
         #     self.kl_survival_probas(true_params, {'pi':pi})
         #     self.overall_survival_error(true_params, {'pi':pi, 'proportions':proportions})
