@@ -19,5 +19,7 @@ scikit-learn>=0.24.0
 scikit-fda>=0.8.1
 nbformat>=5.0.0
 
+lifelines
+
 # Optional: for GPU support
 # torch-cuda # Uncomment if using CUDA
