@@ -267,8 +267,12 @@ If you use **scClone2DR** in your research, please cite:
 
 ## License
 
-This project is licensed under the **BSD 3-Clause License**.  
-See the [LICENSE](LICENSE) file for details.
+Copyright (C) 2026 Quentin Duchemin,
+Computational Biology Group, ETH Zurich (ETHZ).
+
+scClone2DR is released under the **GNU General Public License v3.0**.
+
+See the [LICENSE](LICENSE) file for the full license text.
 
 ---
 

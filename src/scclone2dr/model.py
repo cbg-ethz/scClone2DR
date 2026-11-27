@@ -1,14 +1,21 @@
-"""Generative model for scClone2DR.
+# scClone2DR
+#
+# Copyright (C) 2026 Quentin Duchemin
+# Computational Biology Group, ETH Zurich (ETHZ)
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, version 3.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+# See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see:
+# https://www.gnu.org/licenses/gpl-3.0.html
 
-This module contains **only** the probabilistic model: the prior / likelihood
-(``prior``), the survival-probability algebra, and the mean-fraction helpers
-derived from it.  It has no knowledge of optimisation, data loading, posterior
-sampling, or IO.
-
-The clear identity of this class is:
-    ``scClone2DR`` *is* a generative model — it is not a trainer, a sampler,
-    or a data manager.
-"""
 
 from __future__ import annotations
 
